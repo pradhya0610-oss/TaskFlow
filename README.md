@@ -1,44 +1,74 @@
 # TaskFlow
 
-Project and task management for one workspace. React, Express, SQLite and JWT. Runs locally on Node.js 24 with npm. No database server, Python or global build tools required.
+A full-stack project and task management application with role-based access, team collaboration, and progress tracking.
 
-![Workspace preview](docs/screenshots/overview.png)
+**Live application:** [taskflow-r4zj.onrender.com](https://taskflow-r4zj.onrender.com)
 
-## Quick start
+## Features
 
-Open the extracted folder containing package.json in VS Code. Run these commands in its terminal with Node.js 24 installed. Internet is needed to install dependencies.
+- Admin: manage projects, members, task assignments, and account access.
+- Member: access assigned projects, update assigned tasks, and participate in discussions.
+- Dashboard: project progress, task status, and overdue work.
+- Task workflow: To Do → In Progress → Review → Completed.
+- Task search, filtering, sorting, pagination, and comments.
 
-```sh
+## Tech stack
+
+| Layer | Technology |
+| --- | --- |
+| Frontend | React.js, CSS, Lucide React |
+| Backend | Node.js 24, Express.js |
+| Database | SQLite (Node.js built-in SQLite) |
+| Authentication | JWT, scrypt password hashing, role-based access control |
+| API | REST |
+| Build and deployment | esbuild, GitHub, Render |
+
+## Getting started
+
+Install Node.js 24 or newer, then run:
+
+```bash
 npm ci
 npm start
 ```
 
-Open http://127.0.0.1:3000 in a modern browser. Keep the terminal open and use Ctrl+C to stop. On subsequent runs use only npm start.
+Open [http://localhost:3000](http://localhost:3000). For local development, the first account registered becomes Admin; subsequent registrations are Members.
 
-A new database starts empty. The first registration becomes the sole Admin. All later registrations create Members. Register your Admin locally before letting anyone else use the instance. Open People to activate or deactivate members. In Projects, select the pencil to manage membership. Include yourself if you want to assign work to yourself. Use the search box and press Enter to filter by task title.
+## Deployment and configuration
 
-### Optional demo for reviewers
+On Render, set the following environment variables privately:
 
-To reproduce the screenshots, run npm run demo after npm ci and before starting the app for the first time. Only use this on an empty database. The command refuses to overwrite users. Copy the generated random password from the terminal. Start the app with npm start and use admin@example.test or mira@example.test with that password. The other demo members are kabir@example.test and lina@example.test. Demo accounts share a generated password for local evaluation only.
+| Variable | Purpose |
+| --- | --- |
+| `NODE_VERSION` | 24 |
+| `ADMIN_EMAIL` | Administrator's login email |
+| `ADMIN_PASSWORD` | Private administrator password (12–128 characters) |
+| `ADMIN_NAME` | Display name (optional) |
+| `JWT_SECRET` | Private random signing key, at least 32 characters |
+| `DB_PATH` | SQLite database path (optional; defaults to `taskflow.sqlite`) |
 
-## Configuration and data
+The server provisions the configured Admin account at startup. Admin and Member sign in through the same website login form; the server determines their role. Public registration creates Members only on hosted deployments. Never commit real credentials or database files.
 
-The app creates taskflow.sqlite automatically from server/schema.sql. The schema creates missing tables and indexes on startup. Existing tables are not migrated. To start separately, copy .env.example to .env and change DB_PATH to a fresh filename. Use PORT to change the local port. JWT_SECRET is optional. Without it, a new signing key is generated per process and a restart invalidates sessions. To persist sessions, generate a private value with the following command and set it in .env.
+Render build command: `npm ci && npm run build`  
+Start command: `npm start`
 
-```sh
-node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"
+The Render free service has an ephemeral filesystem; SQLite data may reset on redeploy or restart. For durable workspace data, use persistent storage on a supported plan. The environment-configured Admin login is restored automatically at startup.
+
+## Project structure
+
+```text
+client/          React UI and styles
+server/          Express API, authentication and database
+public/          Browser entry point and build output
+test/            Integration tests
+docs/            API reference
 ```
 
-Keep .env and databases out of Git. The build script bundles client/main.jsx and CSS into public. Restart after source edits. Run npm test for an isolated in-memory integration run. The tests never need a demo database.
+## Testing
 
-## Review guide
+```bash
+npm test
+npm run build
+```
 
-1. Sign in as Admin. Create a project, choose members, add tasks and inspect the status totals.
-2. Open a task as its assignee. Move it through review. Verify the completed count and project percentage. Add a comment.
-3. Filter by project, priority and assignee, search by title and reverse due date order. Click Overdue on Overview for unfinished past-due work.
-4. Check that an unrelated Member cannot open the project. Try removing a member with assigned tasks. Reassign first.
-5. Read [API examples](docs/API.md) and [engineering walkthrough](docs/Review.md). Screenshots include [login](docs/screenshots/login.png), [projects](docs/screenshots/Projects.png), [tasks](docs/screenshots/Tasks.png), [new task](docs/screenshots/new-task.png), [discussion](docs/screenshots/discussion.png), [people](docs/screenshots/People.png) and [mobile](docs/screenshots/mobile.png).
-
-## Limits
-
-Built for local evaluation on a single Node process. The server binds to loopback. No public deployment, email verification, password recovery, live push or rate limiting is included. Reload to see changes from another session. JWTs are in sessionStorage, so a production version should address script injection, token storage, secure transport and login throttling. SQLite operations are synchronous and dashboard membership queries scale with project count. Retry records persist without cleanup. Search uses SQLite's default case folding, mainly ASCII. Task dates are independent of project deadlines. Completed tasks have no reopen action. The UI uses a horizontally scrollable table on narrow screens.
+The tests use isolated in-memory databases. See [API documentation](docs/API.md) for endpoint details.
