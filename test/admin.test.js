@@ -28,7 +28,8 @@ test("hosted admin provisioning and role enforcement", async (t) => {
   assert.equal((await request("setup")).first, false);
   const member = { name: "Member", email: "member@example.test", password, role: "Admin" };
   await request("auth/register", "POST", member, undefined, 201);
-  const memberToken = (await request("auth/login", "POST", member)).token;
+  await request("auth/login", "POST", member, undefined, 403);
+  const memberToken = (await request("auth/login", "POST", { ...member, role: "Member" })).token;
   assert.equal((await request("dashboard", "GET", undefined, memberToken)).user.role, "Member");
   await request("users", "GET", undefined, memberToken, 403);
 
@@ -38,7 +39,9 @@ test("hosted admin provisioning and role enforcement", async (t) => {
   await ensureAdmin(env);
   assert.equal(one("SELECT * FROM users WHERE email=?", email).epoch, first.epoch);
   await request("auth/login", "POST", { email, password: randomUUID() }, undefined, 401);
-  const adminToken = (await request("auth/login", "POST", { email, password })).token;
+  await request("auth/login", "POST", { email, password, role: "Member" }, undefined, 403);
+  await request("auth/login", "POST", { email, password, role: "Owner" }, undefined, 400);
+  const adminToken = (await request("auth/login", "POST", { email, password, role: "Admin" })).token;
   assert.equal((await request("dashboard", "GET", undefined, adminToken)).user.role, "Admin");
   assert.equal((await request("users", "GET", undefined, adminToken)).length, 2);
 
