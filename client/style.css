@@ -102,22 +102,6 @@ i,
   background: #06594f;
   color: white;
 }
-aside {
-  background: white;
-  border-right: 1px solid #e6e7f0;
-  position: fixed;
-  inset: 0 auto 0 0;
-  width: 216px;
-  padding: 30px 16px;
-  display: flex;
-  flex-direction: column;
-}
-aside > small {
-  margin: 0 12px 16px;
-  letter-spacing: 1.5px;
-  font-size: 10px;
-  font-weight: 700;
-}
 nav button {
   width: 100%;
   padding: 13px 15px;
@@ -141,7 +125,7 @@ footer {
   height: 32px;
 }
 main {
-  margin-left: 216px;
+  margin-left: 0;
   padding: 32px 4%;
   max-width: 1640px;
 }
@@ -460,58 +444,19 @@ body {
   outline: 3px solid #41bda8;
   outline-offset: 2px;
 }
-aside {
-  background: var(--navy);
-  border: 0;
-  color: white;
-  width: var(--panel);
-  padding: 26px 15px;
-  overflow: auto;
-}
 .logo i {
   background: #19bc9b;
   color: white;
   box-shadow: none;
 }
-aside small {
-  color: #a0b7bf;
-}
 nav button,
-.shortcuts button {
-  color: #c2d2d9;
-  font-weight: 500;
-}
 nav button.active,
-nav button:hover,
-.shortcuts button:hover {
+nav button:hover {
   color: #fff;
   background: #205054;
 }
 nav button.active svg {
   color: #69ebcf;
-}
-.shortcuts {
-  margin: 22px 0;
-  border-top: 1px solid #ffffff21;
-  padding-top: 25px;
-}
-.shortcuts button {
-  width: 100%;
-  padding: 12px 15px;
-  gap: 15px;
-}
-.shortcuts small {
-  margin: 0 12px 12px;
-  letter-spacing: 1.3px;
-  font-weight: 600;
-  font-size: 10px;
-}
-.shortcuts b {
-  margin-left: auto;
-  background: #ffffff13;
-  border-radius: 6px;
-  padding: 2px 8px;
-  font-size: 12px;
 }
 footer {
   border-color: #ffffff21;
@@ -525,7 +470,7 @@ footer button {
   padding: 8px;
 }
 main {
-  margin-left: var(--panel);
+  margin-left: 0;
   padding: 0 2.6% 36px;
 }
 .topline,
@@ -851,19 +796,8 @@ td button {
   }
 }
 @media (max-width: 990px) {
-  aside {
-    position: static;
-    width: 100%;
-    padding: 14px 20px 9px;
-    display: grid;
-    grid-template-columns: 1fr auto;
-  }
   .logo {
     margin: 0;
-  }
-  .shortcuts,
-  aside > small {
-    display: none;
   }
   footer {
     margin: 0;
@@ -947,9 +881,6 @@ td button {
   }
 }
 @media (max-width: 570px) {
-  aside {
-    padding: 13px 12px 9px;
-  }
   .logo {
     font-size: 20px;
   }
@@ -1133,13 +1064,74 @@ td button {
   background: #06594f;
   color: white;
 }
-@media (min-width: 991px) {
-  aside {
-    min-height: 100vh;
-  }
-}
 @media (max-width: 790px) {
   .hero {
     background: #ddf4ee;
   }
+}
+
+
+
+/* Full-width workspace with compact horizontal navigation. */
+body { margin: 0; }
+.workspace-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 24px;
+  padding: 14px 2.6%;
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+}
+.workspace-nav .logo { margin: 0; color: var(--navy); flex: none; }
+.workspace-nav nav {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+}
+.workspace-nav nav button {
+  width: auto;
+  padding: 10px 14px;
+  margin: 0;
+  gap: 8px;
+  color: #506477;
+  border-radius: 9px;
+}
+.workspace-nav nav button.active,
+.workspace-nav nav button:hover { color: var(--teal); background: #e4f4ef; }
+.workspace-nav nav button.active svg { color: var(--teal); }
+.account { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.account-name { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.account-name small { margin-top: 0; }
+.account button { color: #506477; padding: 9px; }
+.workspace-main { max-width: 1640px; margin: 0 auto; padding: 0 2.6% 36px; }
+.quick {
+  width: min(100%, 320px);
+  border: 1px solid #cfdde2;
+  color: #60778a;
+  transition: border-color .18s, box-shadow .18s, background .18s;
+}
+.quick:hover { border-color: #70b7aa; box-shadow: 0 3px 12px #00766612; }
+.quick:focus-within { border-color: var(--teal); box-shadow: 0 0 0 3px #00766620; }
+.quick input { flex: 1; width: 0; background: transparent; outline: 0; }
+.quick input:focus-visible { outline: none; }
+.quick button { color: var(--teal); background: #eaf6f3; padding: 8px; }
+.quick button:hover { color: white; background: var(--teal); }
+.quick button:focus-visible { outline-offset: 1px; }
+@media (max-width: 790px) {
+  .workspace-nav { gap: 12px; padding: 12px 17px; }
+  .workspace-nav nav { order: 3; flex: 1 0 100%; justify-content: space-between; }
+  .workspace-nav nav button { flex: 1; justify-content: center; padding: 10px 6px; }
+  .account { margin-left: auto; }
+  .workspace-main { padding: 0 17px 25px; }
+}
+@media (max-width: 570px) {
+  .workspace-nav { padding: 12px; }
+  .workspace-nav nav button { font-size: 12px; }
+  .account-name { max-width: 110px; }
+  .workspace-main { padding: 0 12px 24px; }
+  .quick { width: 100%; }
 }

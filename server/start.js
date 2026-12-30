@@ -1,4 +1,6 @@
 import { app } from "./app.js";
+import { ensureAdmin } from "./admin.js";
+await ensureAdmin();
 const port = Number(process.env.PORT || 3000);
 
 app.listen(port, "0.0.0.0", () => {

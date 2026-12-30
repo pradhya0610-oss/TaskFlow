@@ -108,16 +108,17 @@ function Login() {
             ? "Set up the first Admin account."
             : signup
               ? "Join as a workspace member."
-              : "Sign in to your workspace."}
+              : "Sign in with your Admin or Member account."}
         </p>
         {signup && <Field label="Full name" name="name" />}
-        <Field label="Email address" name="email" type="email" />
+        <Field label="Email address" name="email" type="email" autoComplete="email" />
         <Field
           label="Password"
           name="password"
           type="password"
           minLength={8}
-          placeholder="At least 8 characters"
+          autoComplete={signup ? "new-password" : "current-password"}
+          placeholder={signup ? "At least 8 characters" : "Enter your password"}
         />
         <p className="red">{error}</p>
         <button className="primary" disabled={busy}>
@@ -152,9 +153,10 @@ function QuickSearch({ go }) {
         name="term"
         placeholder="Search tasks…"
         aria-label="Search tasks"
+        type="search"
         maxLength={150}
       />
-      <button aria-label="Submit search">
+      <button type="submit" aria-label="Submit search" title="Search tasks">
         <ArrowRight />
       </button>
     </form>
@@ -285,14 +287,14 @@ function App() {
   );
   return (
     <>
-      <aside>
+      <div className="workspace-nav">
         {logo}
-        <small>WORKSPACE</small>
-        <nav>
+        <nav aria-label="Workspace navigation">
           {Object.entries(nav).map(([title, Icon]) => (
             <button
               key={title}
               className={page === title ? "active" : ""}
+              aria-current={page === title ? "page" : undefined}
               onClick={() => go(title)}
             >
               <Icon />
@@ -300,25 +302,15 @@ function App() {
             </button>
           ))}
         </nav>
-        <div className="shortcuts">
-          <small>QUICK ACCESS</small>
-          <button onClick={() => go("Tasks", { assignee: user.id })}>
-            <ListTodo />
-            My tasks
-          </button>
-          <button onClick={() => go("Tasks", { overdue: "1" })}>
-            <AlarmClock />
-            Overdue <b>{overdue}</b>
-          </button>
-        </div>
-        <footer>
+        <div className="account">
           <Avatar name={user.name} />
-          <div className="grow">
+          <div className="account-name">
             {user.name}
             <small>{user.role}</small>
           </div>
           <button
             aria-label="Sign out"
+            title="Sign out"
             onClick={() => {
               sessionStorage.clear();
               location.reload();
@@ -326,9 +318,9 @@ function App() {
           >
             <LogOut />
           </button>
-        </footer>
-      </aside>
-      <main>
+        </div>
+      </div>
+      <main className="workspace-main">
         <div className="topline">
           <span>
             Workspace <ChevronRight /> <strong>{page}</strong>
@@ -981,3 +973,4 @@ function TaskTable({ tasks, failure, page, query, detail, today }) {
     </div>
   );
 }
+
