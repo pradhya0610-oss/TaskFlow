@@ -46,8 +46,15 @@ function token(u) {
     algorithm: "HS256",
   });
 }
+// Public registrations are Members on a hosted deployment. Local development
+// retains the first-account setup when no production admin is configured.
+const allowLocalSetup = () =>
+  process.env.NODE_ENV !== "production" &&
+  process.env.RENDER !== "true" &&
+  !process.env.ADMIN_EMAIL &&
+  !process.env.ADMIN_PASSWORD;
 app.get("/api/setup", (req, res) =>
-  res.json({ first: !one("SELECT id FROM users LIMIT 1") }),
+  res.json({ first: allowLocalSetup() && !one("SELECT id FROM users LIMIT 1") }),
 );
 app.post(["/api/auth/register", "/api/auth/login"], async (req, res) => {
   const b = req.body || {},
@@ -65,7 +72,10 @@ app.post(["/api/auth/register", "/api/auth/login"], async (req, res) => {
     atomic(() => {
       if (one("SELECT id FROM users WHERE email=?", email))
         fail(409, "Email already registered");
-      const role = one("SELECT id FROM users LIMIT 1") ? "Member" : "Admin";
+      const role =
+        allowLocalSetup() && !one("SELECT id FROM users LIMIT 1")
+          ? "Admin"
+          : "Member";
       run(
         "INSERT INTO users(name,email,password,role) VALUES(?,?,?,?)",
         name,
@@ -420,3 +430,4 @@ app.use((e, req, res, next) => {
             : "Unexpected server error",
     });
 });
+
