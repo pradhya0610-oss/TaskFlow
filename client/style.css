@@ -1135,3 +1135,32 @@ body { margin: 0; }
   .workspace-main { padding: 0 12px 24px; }
   .quick { width: 100%; }
 }
+
+/* Role selection on the sign-in form. */
+.login-roles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 16px 0 20px;
+}
+.login .login-roles button {
+  min-width: 0;
+  margin: 0;
+  padding: 12px 10px;
+  border: 1px solid var(--line);
+  background: #f7fafb;
+  color: #506477;
+  gap: 7px;
+  font-weight: 600;
+  transition: background .18s, border-color .18s, color .18s;
+}
+.login .login-roles button:hover {
+  border-color: #70b7aa;
+  color: var(--teal);
+}
+.login .login-roles button.selected {
+  color: var(--teal);
+  background: #e4f4ef;
+  border-color: var(--teal);
+  box-shadow: 0 0 0 1px var(--teal);
+}
