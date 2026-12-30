@@ -86,9 +86,14 @@ app.post(["/api/auth/register", "/api/auth/login"], async (req, res) => {
     });
     res.status(201);
   } else {
+    if (b.role !== undefined && !["Admin", "Member"].includes(b.role))
+      fail(400, "Select Admin or Member");
     const user = one("SELECT * FROM users WHERE email=?", email);
     if (!user?.active || !(await verify(b.password, user.password)))
       fail(401, "Invalid login");
+    if (b.role !== undefined && user.role !== b.role)
+      fail(403, "This account is registered as " + user.role + ". Select the correct role.");
+
   }
   res.json({ token: token(one("SELECT * FROM users WHERE email=?", email)) });
 });
