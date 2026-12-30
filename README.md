@@ -47,7 +47,7 @@ On Render, set the following environment variables privately:
 | `JWT_SECRET` | Private random signing key, at least 32 characters |
 | `DB_PATH` | SQLite database path (optional; defaults to `taskflow.sqlite`) |
 
-The server provisions the configured Admin account at startup. Admin and Member sign in through the same website login form; the server determines their role. Public registration creates Members only on hosted deployments. Never commit real credentials or database files.
+The server provisions the configured Admin account at startup. Select **Admin** or **Member** on the website login form. The server verifies the account password and checks the selected role against the stored role. Public registration creates Members only on hosted deployments. Never commit real credentials or database files.
 
 Render build command: `npm ci && npm run build`  
 Start command: `npm start`
