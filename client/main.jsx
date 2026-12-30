@@ -9,6 +9,7 @@ import {
   FolderKanban,
   ListChecks,
   Users,
+  ShieldCheck,
   LogOut,
   Plus,
   ArrowRight,
@@ -68,6 +69,7 @@ function Field({ label, name, value, type = "text", ...props }) {
 function Login() {
   const [signup, set] = useState(false),
     [first, setup] = useState(false),
+    [loginRole, setLoginRole] = useState("Member"),
     [error, err] = useState(""),
     [busy, wait] = useState(false);
   useEffect(() => {
@@ -81,12 +83,15 @@ function Login() {
   async function submit(e) {
     e.preventDefault();
     wait(true);
+    err("");
     try {
+      const credentials = Object.fromEntries(new FormData(e.target));
+      if (!signup) credentials.role = loginRole;
       sessionStorage.token = (
         await api(
           "auth/" + (signup ? "register" : "login"),
           "POST",
-          Object.fromEntries(new FormData(e.target)),
+          credentials,
         )
       ).token;
       location.reload();
@@ -102,14 +107,32 @@ function Login() {
           <Scenery />
         </div>
         {logo}
-        <h1>{signup ? "Create account" : "Welcome back"}</h1>
+        <h1>{signup ? (first ? "Create Admin account" : "Create Member account") : "Welcome back"}</h1>
         <p>
-          {first
-            ? "Set up the first Admin account."
-            : signup
-              ? "Join as a workspace member."
-              : "Sign in with your Admin or Member account."}
+          {signup
+            ? first ? "Set up the first Admin account." : "Join as a workspace member."
+            : "Choose how you want to sign in."}
         </p>
+        {!signup && (
+          <div className="login-roles" role="group" aria-label="Sign in as">
+            {[["Admin", ShieldCheck], ["Member", Users]].map(([role, Icon]) => (
+              <button
+                key={role}
+                type="button"
+                className={loginRole === role ? "selected" : ""}
+                aria-pressed={loginRole === role}
+                disabled={busy}
+                onClick={() => {
+                  setLoginRole(role);
+                  err("");
+                }}
+              >
+                <Icon aria-hidden="true" />
+                {role}
+              </button>
+            ))}
+          </div>
+        )}
         {signup && <Field label="Full name" name="name" />}
         <Field label="Email address" name="email" type="email" autoComplete="email" />
         <Field
@@ -120,13 +143,14 @@ function Login() {
           autoComplete={signup ? "new-password" : "current-password"}
           placeholder={signup ? "At least 8 characters" : "Enter your password"}
         />
-        <p className="red">{error}</p>
+        {error && <p className="red" role="alert">{error}</p>}
         <button className="primary" disabled={busy}>
-          {signup ? "Create account" : "Sign in"}
+          {signup ? "Create account" : "Sign in as " + loginRole}
           <ArrowRight />
         </button>
         <button
           type="button"
+          disabled={busy}
           onClick={() => {
             set(!signup);
             err("");
