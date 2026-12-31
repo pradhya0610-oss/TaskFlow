@@ -1,7 +1,7 @@
 import express from "express";
 import jwt from "jsonwebtoken";
-import { randomBytes, createHash, timingSafeEqual } from "node:crypto";
-import { all, one, run, atomic, hash, verify } from "./db.js";
+import { randomBytes, createHash } from "node:crypto";
+import { all, one, run, atomic, hash, verify, withDemoWorkspace } from "./db.js";
 export const app = express();
 const secret = process.env.JWT_SECRET || randomBytes(48);
 if (secret.length < 32)
@@ -40,8 +40,8 @@ const admin = (u) => u.role === "Admin";
 function requireAdmin(u) {
   if (!admin(u)) fail(403, "Admin access required");
 }
-function token(u) {
-  return jwt.sign({ id: u.id, epoch: u.epoch }, secret, {
+function token(u, demo = false) {
+  return jwt.sign({ id: u.id, epoch: u.epoch, ...(demo ? { workspace: "demo", demoInstance } : {}) }, secret, {
     expiresIn: "8h",
     algorithm: "HS256",
   });
@@ -56,23 +56,37 @@ const allowLocalSetup = () =>
 app.get("/api/setup", (req, res) =>
   res.json({ first: allowLocalSetup() && !one("SELECT id FROM users LIMIT 1") }),
 );
-// A private reviewer link is an independent bearer credential, not an owner
-// password. It can authenticate only the configured, active reviewer Admin.
-function reviewerForDemo(code) {
-  const expected = process.env.REVIEWER_DEMO_TOKEN;
-  const email = process.env.REVIEWER_ADMIN_EMAIL?.trim().toLowerCase();
-  if (!email || email === process.env.ADMIN_EMAIL?.trim().toLowerCase() ||
-      !expected || expected.length < 32 || expected.length > 128 ||
-      typeof code !== "string" || code.length < 32 || code.length > 128)
-    return null;
-  const digest = value => createHash("sha256").update(value).digest();
-  if (!timingSafeEqual(digest(code), digest(expected))) return null;
-  return one("SELECT id,email FROM users WHERE email=? AND role='Admin' AND active=1", email);
+// Intentionally public demo credentials are usable only in a separate
+// in-memory database. Personal accounts and projects never enter this database.
+const publicDemo = {
+  Admin: { email: "demo.admin@taskflow.example", password: "TaskFlowDemo2026", role: "Admin" },
+  Member: { email: "demo.member@taskflow.example", password: "TaskFlowDemo2026", role: "Member" },
+};
+const demoInstance = randomBytes(16).toString("hex");
+const demoAccount = email => Object.values(publicDemo).find(a => a.email === email);
+let demoInitialized;
+function ensurePublicDemo() {
+  if (!demoInitialized) {
+    demoInitialized = withDemoWorkspace(async () => {
+      const encoded = await hash(publicDemo.Admin.password);
+      const now = new Date();
+      const future = days => new Date(now.getTime() + days * 86400000).toISOString().slice(0, 10);
+      atomic(() => {
+        const adminId = run("INSERT INTO users(name,email,password,role) VALUES(?,?,?,?)", "Demo Admin", publicDemo.Admin.email, encoded, "Admin").lastInsertRowid;
+        const memberId = run("INSERT INTO users(name,email,password,role) VALUES(?,?,?,?)", "Demo Member", publicDemo.Member.email, encoded, "Member").lastInsertRowid;
+        const projectId = run("INSERT INTO projects(name,description,start_date,deadline,created_by) VALUES(?,?,?,?,?)", "Product Launch", "Sample project for evaluating TaskFlow.", future(0), future(14), adminId).lastInsertRowid;
+        run("INSERT INTO project_members VALUES(?,?)", projectId, memberId);
+        run("INSERT INTO tasks(project_id,assigned_to,title,description,status,priority,due_date) VALUES(?,?,?,?,?,?,?)", projectId, memberId, "Prepare release notes", "Draft the release notes.", "To Do", "High", future(3));
+        run("INSERT INTO tasks(project_id,assigned_to,title,description,status,priority,due_date) VALUES(?,?,?,?,?,?,?)", projectId, memberId, "Review launch checklist", "Confirm the required launch steps.", "In Progress", "Medium", future(5));
+      });
+    }).catch(e => { demoInitialized = undefined; throw e; });
+  }
+  return demoInitialized;
 }
 app.post("/api/auth/demo-preview", (req, res) => {
-  const reviewer = reviewerForDemo(req.body?.code);
-  if (!reviewer) fail(403, "This private demo link is no longer valid.");
-  res.set("Cache-Control", "no-store").json({ email: reviewer.email });
+  const role = req.body?.role;
+  if (!Object.hasOwn(publicDemo, role)) fail(400, "Select Admin or Member");
+  res.set("Cache-Control", "no-store").json(publicDemo[role]);
 });
 app.post(["/api/auth/register", "/api/auth/login"], async (req, res) => {
   const b = req.body || {},
@@ -84,6 +98,16 @@ app.post(["/api/auth/register", "/api/auth/login"], async (req, res) => {
     b.password.length > 128
   )
     fail(400, "Use 8–128 characters for the password");
+  if (demoAccount(email)) {
+    if (req.path.endsWith("register")) fail(409, "Use Demo Credentials to sign in");
+    if (b.role !== demoAccount(email).role) fail(403, "Select the matching demo role");
+    await ensurePublicDemo();
+    return withDemoWorkspace(async () => {
+      const u = one("SELECT * FROM users WHERE email=?", email);
+      if (!u?.active || !(await verify(b.password, u.password))) fail(401, "Invalid login");
+      res.json({ token: token(u, true) });
+    });
+  }
   if (req.path.endsWith("register")) {
     const name = str(b.name, "name", 70),
       password = await hash(b.password);
@@ -107,8 +131,7 @@ app.post(["/api/auth/register", "/api/auth/login"], async (req, res) => {
     if (b.role !== undefined && !["Admin", "Member"].includes(b.role))
       fail(400, "Select Admin or Member");
     const user = one("SELECT * FROM users WHERE email=?", email);
-    const demoReviewer = b.role === "Admin" ? reviewerForDemo(b.password) : null;
-    if (!user?.active || (demoReviewer?.id !== user.id && !(await verify(b.password, user.password))))
+    if (!user?.active || !(await verify(b.password, user.password)))
       fail(401, "Invalid login");
     if (b.role !== undefined && user.role !== b.role)
       fail(403, "This account is registered as " + user.role + ". Select the correct role.");
@@ -116,7 +139,7 @@ app.post(["/api/auth/register", "/api/auth/login"], async (req, res) => {
   }
   res.json({ token: token(one("SELECT * FROM users WHERE email=?", email)) });
 });
-app.use("/api", (req, res, next) => {
+app.use("/api", async (req, res, next) => {
   let payload;
   try {
     payload = jwt.verify(
@@ -127,13 +150,21 @@ app.use("/api", (req, res, next) => {
   } catch {
     fail(401, "Please sign in again");
   }
-  req.user = one(
-    "SELECT " + fields + " FROM users WHERE id=? AND active=1 AND epoch=?",
-    payload.id,
-    payload.epoch,
-  );
-  if (!req.user) fail(401, "Session expired");
-  next();
+  const authorize = () => {
+    req.user = one(
+      "SELECT " + fields + " FROM users WHERE id=? AND active=1 AND epoch=?",
+      payload.id, payload.epoch,
+    );
+    if (!req.user) fail(401, "Session expired");
+    if (payload.workspace === "demo") req.user.demo = true;
+    next();
+  };
+  if (payload.workspace === "demo") {
+    if (payload.demoInstance !== demoInstance) fail(401, "Demo reset. Please sign in again.");
+    await ensurePublicDemo();
+    return withDemoWorkspace(authorize);
+  }
+  return authorize();
 });
 // Reads are scoped to the caller's current project memberships.
 function scope(u, alias = "p") {
