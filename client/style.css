@@ -449,15 +449,6 @@ body {
   color: white;
   box-shadow: none;
 }
-nav button,
-nav button.active,
-nav button:hover {
-  color: #fff;
-  background: #205054;
-}
-nav button.active svg {
-  color: #69ebcf;
-}
 footer {
   border-color: #ffffff21;
   gap: 8px;
@@ -1097,12 +1088,17 @@ body { margin: 0; }
   padding: 10px 14px;
   margin: 0;
   gap: 8px;
-  color: #506477;
+  color: #344f60;
+  background: transparent;
   border-radius: 9px;
+  font-weight: 600;
+  transition: background .18s, color .18s;
 }
+.workspace-nav nav button:hover { color: #006657; background: #f0f7f5; }
 .workspace-nav nav button.active,
-.workspace-nav nav button:hover { color: var(--teal); background: #e4f4ef; }
-.workspace-nav nav button.active svg { color: var(--teal); }
+.workspace-nav nav button.active:hover { color: #006657; background: #e0f3ed; }
+.workspace-nav nav button svg { color: currentColor; }
+.workspace-nav nav button:focus-visible { outline: 2px solid #007666; outline-offset: 2px; }
 .account { display: flex; align-items: center; gap: 9px; min-width: 0; }
 .account-name { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
 .account-name small { margin-top: 0; }
