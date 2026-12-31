@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 
 process.env.DB_PATH = ":memory:";
 process.env.NODE_ENV = "production";
-const { ensureAdmin } = await import("../server/admin.js");
+const { ensureAdmin, ensureConfiguredAdmins } = await import("../server/admin.js");
 const { app } = await import("../server/app.js");
 const { one } = await import("../server/db.js");
 
@@ -44,6 +44,18 @@ test("hosted admin provisioning and role enforcement", async (t) => {
   const adminToken = (await request("auth/login", "POST", { email, password, role: "Admin" })).token;
   assert.equal((await request("dashboard", "GET", undefined, adminToken)).user.role, "Admin");
   assert.equal((await request("users", "GET", undefined, adminToken)).length, 2);
+  const reviewerEmail = "reviewer@example.test";
+  const reviewerPassword = randomUUID();
+  const reviewerEnv = { ...env, REVIEWER_ADMIN_EMAIL: reviewerEmail, REVIEWER_ADMIN_PASSWORD: reviewerPassword };
+  await assert.rejects(ensureConfiguredAdmins({ ...reviewerEnv, REVIEWER_ADMIN_EMAIL: email }), /must be different/);
+  await ensureConfiguredAdmins(reviewerEnv);
+  await ensureConfiguredAdmins(reviewerEnv);
+  const reviewerToken = (await request("auth/login", "POST", { email: reviewerEmail, password: reviewerPassword, role: "Admin" })).token;
+  assert.equal((await request("dashboard", "GET", undefined, reviewerToken)).user.role, "Admin");
+  assert.equal((await request("users", "GET", undefined, reviewerToken)).length, 3);
+  await request("auth/login", "POST", { email: reviewerEmail, password, role: "Admin" }, undefined, 401);
+  await request("auth/login", "POST", { email, password: reviewerPassword, role: "Admin" }, undefined, 401);
+  assert.equal((await request("dashboard", "GET", undefined, adminToken)).user.role, "Admin");
 
   const nextPassword = randomUUID();
   await ensureAdmin({ ...env, ADMIN_PASSWORD: nextPassword });
@@ -53,3 +65,4 @@ test("hosted admin provisioning and role enforcement", async (t) => {
   assert.equal((await request("dashboard", "GET", undefined, nextToken)).user.role, "Admin");
   assert.equal((await request("dashboard", "GET", undefined, memberToken)).user.role, "Member");
 });
+
