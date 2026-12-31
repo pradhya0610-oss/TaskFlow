@@ -54,6 +54,21 @@ test("hosted admin provisioning and role enforcement", async (t) => {
   assert.equal((await request("dashboard", "GET", undefined, reviewerToken)).user.role, "Admin");
   assert.equal((await request("users", "GET", undefined, reviewerToken)).length, 3);
   await request("auth/login", "POST", { email: reviewerEmail, password, role: "Admin" }, undefined, 401);
+  const demoCode = randomUUID();
+  process.env.REVIEWER_ADMIN_EMAIL = reviewerEmail;
+  process.env.REVIEWER_DEMO_TOKEN = demoCode;
+  await request("auth/demo-preview", "POST", { code: randomUUID() }, undefined, 403);
+  const preview = await request("auth/demo-preview", "POST", { code: demoCode });
+  assert.deepEqual(preview, { email: reviewerEmail });
+  const demoToken = (await request("auth/login", "POST", { email: preview.email, password: demoCode, role: "Admin" })).token;
+  assert.equal((await request("dashboard", "GET", undefined, demoToken)).user.role, "Admin");
+  await request("auth/login", "POST", { email, password: demoCode, role: "Admin" }, undefined, 401);
+  await request("auth/login", "POST", { email: member.email, password: demoCode, role: "Admin" }, undefined, 401);
+  await request("auth/login", "POST", { email: reviewerEmail, password: demoCode, role: "Member" }, undefined, 401);
+  delete process.env.REVIEWER_DEMO_TOKEN;
+  await request("auth/demo-preview", "POST", { code: demoCode }, undefined, 403);
+  await request("auth/login", "POST", { email: reviewerEmail, password: demoCode, role: "Admin" }, undefined, 401);
+
   await request("auth/login", "POST", { email, password: reviewerPassword, role: "Admin" }, undefined, 401);
   assert.equal((await request("dashboard", "GET", undefined, adminToken)).user.role, "Admin");
 
