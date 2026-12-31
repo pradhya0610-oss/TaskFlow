@@ -44,15 +44,17 @@ On Render, set the following environment variables privately:
 | `ADMIN_EMAIL` | Administrator's login email |
 | `ADMIN_PASSWORD` | Private administrator password (12–128 characters) |
 | `ADMIN_NAME` | Display name (optional) |
+| `REVIEWER_ADMIN_EMAIL` | Separate reviewer Admin email (optional) |
+| `REVIEWER_ADMIN_PASSWORD` | Separate private reviewer password (12–128 characters) |
 | `JWT_SECRET` | Private random signing key, at least 32 characters |
 | `DB_PATH` | SQLite database path (optional; defaults to `taskflow.sqlite`) |
 
-The server provisions the configured Admin account at startup. Select **Admin** or **Member** on the website login form. The server verifies the account password and checks the selected role against the stored role. Public registration creates Members only on hosted deployments. Never commit real credentials or database files.
+The server provisions the configured owner Admin and optional reviewer Admin accounts at startup. Reviewer credentials are provided privately for evaluation; both accounts are full Admins. Rotate the reviewer password in the deployment environment after evaluation to invalidate old reviewer sessions. Use test data only during review. Select **Admin** or **Member** on the website login form. The server verifies the account password and checks the selected role against the stored role. Public registration creates Members only on hosted deployments. Never commit real credentials or database files.
 
 Render build command: `npm ci && npm run build`  
 Start command: `npm start`
 
-The Render free service has an ephemeral filesystem; SQLite data may reset on redeploy or restart. For durable workspace data, use persistent storage on a supported plan. The environment-configured Admin login is restored automatically at startup.
+The Render free service has an ephemeral filesystem; SQLite data may reset on redeploy or restart. For durable workspace data, use persistent storage on a supported plan. Environment-configured Admin logins are restored automatically at startup.
 
 ## Project structure
 
@@ -72,3 +74,4 @@ npm run build
 ```
 
 The tests use isolated in-memory databases. See [API documentation](docs/API.md) for endpoint details.
+
