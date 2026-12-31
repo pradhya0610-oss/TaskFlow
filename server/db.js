@@ -2,20 +2,28 @@ import { DatabaseSync } from "node:sqlite";
 import { readFileSync, existsSync } from "node:fs";
 import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
+import { AsyncLocalStorage } from "node:async_hooks";
 if (existsSync(".env")) process.loadEnvFile();
+const schema = readFileSync(new URL("./schema.sql", import.meta.url), "utf8");
 export const db = new DatabaseSync(process.env.DB_PATH || "taskflow.sqlite");
-db.exec(readFileSync(new URL("./schema.sql", import.meta.url), "utf8"));
-export const all = (sql, ...args) => db.prepare(sql).all(...args);
-export const one = (sql, ...args) => db.prepare(sql).get(...args);
-export const run = (sql, ...args) => db.prepare(sql).run(...args);
+db.exec(schema);
+const demoDb = new DatabaseSync(":memory:");
+demoDb.exec(schema);
+const workspace = new AsyncLocalStorage();
+export const withDemoWorkspace = fn => workspace.run(demoDb, fn);
+const currentDb = () => workspace.getStore() || db;
+export const all = (sql, ...args) => currentDb().prepare(sql).all(...args);
+export const one = (sql, ...args) => currentDb().prepare(sql).get(...args);
+export const run = (sql, ...args) => currentDb().prepare(sql).run(...args);
 export function atomic(fn) {
-  db.exec("BEGIN IMMEDIATE");
+  const activeDb = currentDb();
+  activeDb.exec("BEGIN IMMEDIATE");
   try {
     const result = fn();
-    db.exec("COMMIT");
+    activeDb.exec("COMMIT");
     return result;
   } catch (e) {
-    db.exec("ROLLBACK");
+    activeDb.exec("ROLLBACK");
     throw e;
   }
 }
@@ -37,3 +45,4 @@ export async function verify(password, stored) {
     Buffer.from(stored),
   );
 }
+
