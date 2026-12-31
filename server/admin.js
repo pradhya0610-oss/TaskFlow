@@ -25,3 +25,29 @@ export async function ensureAdmin(env = process.env) {
     }
   });
 }
+
+
+
+// A reviewer has an independent credential and can never replace the owner's
+// configured account. Both accounts use the same hashed-password/JWT flow.
+export async function ensureConfiguredAdmins(env = process.env) {
+  const reviewerEmail = env.REVIEWER_ADMIN_EMAIL?.trim().toLowerCase();
+  const reviewerPassword = env.REVIEWER_ADMIN_PASSWORD;
+  if (reviewerEmail || reviewerPassword) {
+    if (!reviewerEmail || !reviewerPassword || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(reviewerEmail) ||
+        reviewerEmail.length > 254 || reviewerPassword.length < 12 || reviewerPassword.length > 128) {
+      throw new Error("Configure REVIEWER_ADMIN_EMAIL and REVIEWER_ADMIN_PASSWORD (12–128 characters)");
+    }
+    if (reviewerEmail === env.ADMIN_EMAIL?.trim().toLowerCase()) {
+      throw new Error("Reviewer and owner admin emails must be different");
+    }
+  }
+  await ensureAdmin(env);
+  if (reviewerEmail && reviewerPassword) {
+    await ensureAdmin({
+      ADMIN_EMAIL: reviewerEmail,
+      ADMIN_PASSWORD: reviewerPassword,
+      ADMIN_NAME: "Review Admin"
+    });
+  }
+}
