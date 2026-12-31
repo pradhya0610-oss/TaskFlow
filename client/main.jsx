@@ -71,7 +71,14 @@ function Login() {
     [first, setup] = useState(false),
     [loginRole, setLoginRole] = useState("Member"),
     [error, err] = useState(""),
-    [busy, wait] = useState(false);
+    [busy, wait] = useState(false),
+    [demoCode] = useState(() => new URLSearchParams(location.hash.slice(1)).get("review")),
+    [demoReady, setDemoReady] = useState(false);
+  const loginForm = useRef(null);
+  useEffect(() => {
+    // Never send the private URL fragment to analytics or leave it in the address bar.
+    if (demoCode) history.replaceState(null, "", location.pathname + location.search);
+  }, [demoCode]);
   useEffect(() => {
     api("setup")
       .then((r) => {
@@ -80,6 +87,21 @@ function Login() {
       })
       .catch((e) => err(e.message));
   }, []);
+  async function prefillDemo() {
+    wait(true);
+    err("");
+    try {
+      const { email } = await api("auth/demo-preview", "POST", { code: demoCode });
+      setLoginRole("Admin");
+      loginForm.current.elements.email.value = email;
+      loginForm.current.elements.password.value = demoCode;
+      setDemoReady(true);
+    } catch (e) {
+      err(e.message);
+    } finally {
+      wait(false);
+    }
+  }
   async function submit(e) {
     e.preventDefault();
     wait(true);
@@ -102,7 +124,7 @@ function Login() {
   }
   return (
     <main className="login">
-      <form onSubmit={submit}>
+      <form ref={loginForm} onSubmit={submit}>
         <div className="cover">
           <Scenery />
         </div>
@@ -123,6 +145,11 @@ function Login() {
                 aria-pressed={loginRole === role}
                 disabled={busy}
                 onClick={() => {
+                  if (role !== "Admin" && demoReady && loginForm.current) {
+                    loginForm.current.elements.email.value = "";
+                    loginForm.current.elements.password.value = "";
+                    setDemoReady(false);
+                  }
                   setLoginRole(role);
                   err("");
                 }}
@@ -131,6 +158,15 @@ function Login() {
                 {role}
               </button>
             ))}
+          </div>
+        )}
+        {!signup && demoCode && (
+          <div className="review-demo">
+            <button type="button" disabled={busy} onClick={prefillDemo}>
+              <ShieldCheck aria-hidden="true" />
+              Use Demo Credentials
+            </button>
+            {demoReady && <p role="status">Demo credentials are ready. Sign in as Admin.</p>}
           </div>
         )}
         {signup && <Field label="Full name" name="name" />}
@@ -152,6 +188,11 @@ function Login() {
           type="button"
           disabled={busy}
           onClick={() => {
+            if (demoReady && loginForm.current) {
+              loginForm.current.elements.email.value = "";
+              loginForm.current.elements.password.value = "";
+              setDemoReady(false);
+            }
             set(!signup);
             err("");
           }}
@@ -997,4 +1038,5 @@ function TaskTable({ tasks, failure, page, query, detail, today }) {
     </div>
   );
 }
+
 
