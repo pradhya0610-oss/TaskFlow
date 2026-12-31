@@ -1164,3 +1164,17 @@ body { margin: 0; }
   border-color: var(--teal);
   box-shadow: 0 0 0 1px var(--teal);
 }
+
+
+
+/* Visible only when the reviewer opens their private demo link. */
+.review-demo { margin: -4px 0 16px; }
+.login .review-demo button {
+  margin: 0;
+  padding: 11px 12px;
+  border: 1px solid #a4cfc5;
+  background: #f0faf7;
+  color: var(--teal);
+}
+.login .review-demo button:hover { border-color: var(--teal); background: #e4f4ef; }
+.review-demo p { color: var(--teal); font-size: 12px; margin: 8px 0 0; }
