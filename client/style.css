@@ -1167,7 +1167,7 @@ body { margin: 0; }
 
 
 
-/* Visible only when the reviewer opens their private demo link. */
+/* Public demo prefill uses only the isolated demo workspace. */
 .review-demo { margin: -4px 0 16px; }
 .login .review-demo button {
   margin: 0;

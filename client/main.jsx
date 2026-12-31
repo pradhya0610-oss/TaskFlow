@@ -72,13 +72,8 @@ function Login() {
     [loginRole, setLoginRole] = useState("Member"),
     [error, err] = useState(""),
     [busy, wait] = useState(false),
-    [demoCode] = useState(() => new URLSearchParams(location.hash.slice(1)).get("review")),
     [demoReady, setDemoReady] = useState(false);
   const loginForm = useRef(null);
-  useEffect(() => {
-    // Never send the private URL fragment to analytics or leave it in the address bar.
-    if (demoCode) history.replaceState(null, "", location.pathname + location.search);
-  }, [demoCode]);
   useEffect(() => {
     api("setup")
       .then((r) => {
@@ -91,10 +86,9 @@ function Login() {
     wait(true);
     err("");
     try {
-      const { email } = await api("auth/demo-preview", "POST", { code: demoCode });
-      setLoginRole("Admin");
+      const { email, password } = await api("auth/demo-preview", "POST", { role: loginRole });
       loginForm.current.elements.email.value = email;
-      loginForm.current.elements.password.value = demoCode;
+      loginForm.current.elements.password.value = password;
       setDemoReady(true);
     } catch (e) {
       err(e.message);
@@ -145,7 +139,7 @@ function Login() {
                 aria-pressed={loginRole === role}
                 disabled={busy}
                 onClick={() => {
-                  if (role !== "Admin" && demoReady && loginForm.current) {
+                  if (role !== loginRole && demoReady && loginForm.current) {
                     loginForm.current.elements.email.value = "";
                     loginForm.current.elements.password.value = "";
                     setDemoReady(false);
@@ -160,13 +154,13 @@ function Login() {
             ))}
           </div>
         )}
-        {!signup && demoCode && (
+        {!signup && (
           <div className="review-demo">
             <button type="button" disabled={busy} onClick={prefillDemo}>
               <ShieldCheck aria-hidden="true" />
               Use Demo Credentials
             </button>
-            {demoReady && <p role="status">Demo credentials are ready. Sign in as Admin.</p>}
+            {demoReady && <p role="status">Demo credentials are ready. Sign in as {loginRole}.</p>}
           </div>
         )}
         {signup && <Field label="Full name" name="name" />}
@@ -371,7 +365,7 @@ function App() {
           <Avatar name={user.name} />
           <div className="account-name">
             {user.name}
-            <small>{user.role}</small>
+            <small>{user.demo ? "Demo " : ""}{user.role}</small>
           </div>
           <button
             aria-label="Sign out"
@@ -388,7 +382,7 @@ function App() {
       <main className="workspace-main">
         <div className="topline">
           <span>
-            Workspace <ChevronRight /> <strong>{page}</strong>
+            {user.demo ? "Demo workspace" : "Workspace"} <ChevronRight /> <strong>{page}</strong>
           </span>
           <QuickSearch go={go} />
         </div>
