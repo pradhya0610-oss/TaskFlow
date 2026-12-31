@@ -1,6 +1,6 @@
 import express from "express";
 import jwt from "jsonwebtoken";
-import { randomBytes, createHash } from "node:crypto";
+import { randomBytes, createHash, timingSafeEqual } from "node:crypto";
 import { all, one, run, atomic, hash, verify } from "./db.js";
 export const app = express();
 const secret = process.env.JWT_SECRET || randomBytes(48);
@@ -56,6 +56,24 @@ const allowLocalSetup = () =>
 app.get("/api/setup", (req, res) =>
   res.json({ first: allowLocalSetup() && !one("SELECT id FROM users LIMIT 1") }),
 );
+// A private reviewer link is an independent bearer credential, not an owner
+// password. It can authenticate only the configured, active reviewer Admin.
+function reviewerForDemo(code) {
+  const expected = process.env.REVIEWER_DEMO_TOKEN;
+  const email = process.env.REVIEWER_ADMIN_EMAIL?.trim().toLowerCase();
+  if (!email || email === process.env.ADMIN_EMAIL?.trim().toLowerCase() ||
+      !expected || expected.length < 32 || expected.length > 128 ||
+      typeof code !== "string" || code.length < 32 || code.length > 128)
+    return null;
+  const digest = value => createHash("sha256").update(value).digest();
+  if (!timingSafeEqual(digest(code), digest(expected))) return null;
+  return one("SELECT id,email FROM users WHERE email=? AND role='Admin' AND active=1", email);
+}
+app.post("/api/auth/demo-preview", (req, res) => {
+  const reviewer = reviewerForDemo(req.body?.code);
+  if (!reviewer) fail(403, "This private demo link is no longer valid.");
+  res.set("Cache-Control", "no-store").json({ email: reviewer.email });
+});
 app.post(["/api/auth/register", "/api/auth/login"], async (req, res) => {
   const b = req.body || {},
     email = str(b.email, "email", 254).toLowerCase();
@@ -89,7 +107,8 @@ app.post(["/api/auth/register", "/api/auth/login"], async (req, res) => {
     if (b.role !== undefined && !["Admin", "Member"].includes(b.role))
       fail(400, "Select Admin or Member");
     const user = one("SELECT * FROM users WHERE email=?", email);
-    if (!user?.active || !(await verify(b.password, user.password)))
+    const demoReviewer = b.role === "Admin" ? reviewerForDemo(b.password) : null;
+    if (!user?.active || (demoReviewer?.id !== user.id && !(await verify(b.password, user.password))))
       fail(401, "Invalid login");
     if (b.role !== undefined && user.role !== b.role)
       fail(403, "This account is registered as " + user.role + ". Select the correct role.");
@@ -435,4 +454,5 @@ app.use((e, req, res, next) => {
             : "Unexpected server error",
     });
 });
+
 
