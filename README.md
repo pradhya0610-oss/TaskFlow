@@ -46,10 +46,11 @@ On Render, set the following environment variables privately:
 | `ADMIN_NAME` | Display name (optional) |
 | `REVIEWER_ADMIN_EMAIL` | Separate reviewer Admin email (optional) |
 | `REVIEWER_ADMIN_PASSWORD` | Separate private reviewer password (12–128 characters) |
+| `REVIEWER_DEMO_TOKEN` | Optional private reviewer link key (32–128 random characters) |
 | `JWT_SECRET` | Private random signing key, at least 32 characters |
 | `DB_PATH` | SQLite database path (optional; defaults to `taskflow.sqlite`) |
 
-The server provisions the configured owner Admin and optional reviewer Admin accounts at startup. Reviewer credentials are provided privately for evaluation; both accounts are full Admins. Rotate the reviewer password in the deployment environment after evaluation to invalidate old reviewer sessions. Use test data only during review. Select **Admin** or **Member** on the website login form. The server verifies the account password and checks the selected role against the stored role. Public registration creates Members only on hosted deployments. Never commit real credentials or database files.
+The server provisions the configured owner Admin and optional reviewer Admin accounts at startup. Reviewer access is provided privately for evaluation; both accounts are full Admins. A private link with the fragment `#review=<private-key>` displays a **Use Demo Credentials** button; the server validates the key and pre-fills only the reviewer login without exposing either Admin password. The link is itself a credential and must never be published. Remove or rotate the link key and rotate the reviewer password after evaluation to block old links and revoke reviewer sessions. Use test data only during review. Select **Admin** or **Member** on the website login form. The server verifies the account password and checks the selected role against the stored role. Public registration creates Members only on hosted deployments. Never commit real credentials or database files.
 
 Render build command: `npm ci && npm run build`  
 Start command: `npm start`
